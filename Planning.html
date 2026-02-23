@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planning Centre de Formation</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --border: #30363d;
+    --purple: #7c3aed;
+    --purple-light: #a78bfa;
+    --green: #059669;
+    --green-light: #34d399;
+    --pink: #db2777;
+    --pink-light: #f472b6;
+    --yellow: #f59e0b;
+    --blue: #1d4ed8;
+    --blue-light: #60a5fa;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px 16px 60px;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  header h1 {
+    font-size: 1.3rem;
+    color: var(--purple-light);
+    letter-spacing: 1px;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #compteur {
+    font-size: 0.8rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    color: var(--text-muted);
+  }
+  #compteur span { color: var(--green-light); font-weight: 700; }
+  .btn-reset {
+    background: transparent;
+    border: 1px solid #dc2626;
+    color: #f87171;
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-reset:hover { background: rgba(220,38,38,0.15); }
+
+  /* ===== ÉTAPE ===== */
+  .step-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    margin-bottom: 14px;
+    font-size: 0.82rem;
+    flex-wrap: wrap;
+  }
+  .step-badge {
+    background: var(--yellow);
+    color: #000;
+    border-radius: 20px;
+    padding: 2px 10px;
+    font-weight: 700;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  #step-desc { color: var(--text-muted); }
+  #step-desc strong { color: var(--text); }
+
+  /* ===== PANELS ===== */
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 600px) { .panels { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .panel-title {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .panel-title::before {
+    content: '';
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+  .panel-formations .panel-title::before { background: var(--purple-light); }
+  .panel-formateurs .panel-title::before { background: var(--pink-light); }
+
+  .blocs-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* ===== BLOCS ===== */
+  .bloc {
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: grab;
+    user-select: none;
+    border: 2px solid transparent;
+    transition: transform 0.12s, box-shadow 0.12s, opacity 0.2s;
+    white-space: nowrap;
+    position: relative;
+  }
+  .bloc:active { cursor: grabbing; }
+  .bloc.dragging { opacity: 0.4; transform: scale(0.95); }
+  .bloc.disabled {
+    opacity: 0.28;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* Formation */
+  .bloc-formation {
+    background: rgba(124,58,237,0.25);
+    border-color: var(--purple);
+    color: var(--purple-light);
+  }
+  .bloc-formation:hover:not(.disabled) {
+    background: rgba(124,58,237,0.45);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(124,58,237,0.4);
+  }
+  .bloc-formation.selected {
+    background: rgba(245,158,11,0.25);
+    border-color: var(--yellow);
+    color: var(--yellow);
+    box-shadow: 0 0 0 3px rgba(245,158,11,0.3);
+  }
+  .bloc-formation.ready {
+    background: rgba(5,150,105,0.25);
+    border-color: var(--green);
+    color: var(--green-light);
+    box-shadow: 0 0 0 3px rgba(5,150,105,0.25);
+  }
+
+  /* Formateur */
+  .bloc-formateur {
+    background: rgba(219,39,119,0.2);
+    border-color: var(--pink);
+    color: var(--pink-light);
+  }
+  .bloc-formateur:hover {
+    background: rgba(219,39,119,0.4);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(219,39,119,0.35);
+  }
+  .bloc-formateur.used {
+    opacity: 0.3;
+    pointer-events: none;
+    cursor: not-allowed;
+  }
+
+  /* ===== BÂTIMENTS ===== */
+  .batiments {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 700px) { .batiments { grid-template-columns: 1fr; } }
+
+  .batiment {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .batiment-title {
+    font-size: 1rem;
+    font-weight: 800;
+    text-align: center;
+    padding: 7px;
+    border-radius: 8px;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .cazabonna .batiment-title {
+    background: linear-gradient(90deg, #7c2d12, #ea580c);
+    color: #fff;
+  }
+  .babet .batiment-title {
+    background: linear-gradient(90deg, #1e3a5f, #1d4ed8);
+    color: #fff;
+  }
+
+  /* ===== SALLES ===== */
+  .salles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+  }
+
+  .salle {
+    background: #0d1117;
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    min-height: 80px;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+  }
+  .salle-label {
+    font-size: 0.67rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .salle.drag-over {
+    border-color: var(--yellow);
+    background: rgba(245,158,11,0.07);
+  }
+  .salle.occupied {
+    border-style: solid;
+    border-color: var(--green);
+  }
+
+  /* Bloc dans salle */
+  .bloc-pose {
+    background: rgba(5,150,105,0.2);
+    border: 1px solid var(--green);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 0.7rem;
+    margin-bottom: 4px;
+    position: relative;
+  }
+  .bloc-pose .nom-formation {
+    font-weight: 700;
+    color: var(--green-light);
+    display: block;
+    margin-bottom: 2px;
+    padding-right: 16px;
+  }
+  .bloc-pose .nom-formateur {
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .bloc-pose .btn-del {
+    position: absolute;
+    top: 4px; right: 4px;
+    background: rgba(220,38,38,0.3);
+    border: none;
+    color: #f87171;
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    font-size: 9px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+    padding: 0;
+  }
+  .bloc-pose .btn-del:hover { background: rgba(220,38,38,0.8); }
+
+  /* ===== STATUS BAR ===== */
+  #status-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    padding: 8px 16px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 100;
+  }
+  #status-icon { font-size: 1rem; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <h1>🏫 Planning Centre de Formation</h1>
+  <div class="header-right">
+    <div id="compteur">Salles occupées : <span id="nb-occ">0</span> / 11</div>
+    <button class="btn-reset" onclick="resetPlanning()">🗑️ Réinitialiser</button>
+  </div>
+</header>
+
+<!-- ÉTAPE -->
+<div class="step-bar">
+  <span class="step-badge" id="step-num">Étape 1 / 3</span>
+  <span id="step-desc">Clique sur une <strong>formation</strong> pour la sélectionner</span>
+</div>
+
+<!-- PANELS -->
+<div class="panels">
+  <div class="panel panel-formations">
+    <div class="panel-title">📚 Formations</div>
+    <div class="blocs-grid" id="formations-panel"></div>
+  </div>
+  <div class="panel panel-formateurs">
+    <div class="panel-title">👤 Formateurs</div>
+    <div class="blocs-grid" id="formateurs-panel"></div>
+  </div>
+</div>
+
+<!-- BÂTIMENTS -->
+<div class="batiments">
+  <div class="batiment cazabonna">
+    <div class="batiment-title">🏢 Cazabonna</div>
+    <div class="salles" id="salles-cazabonna"></div>
+  </div>
+  <div class="batiment babet">
+    <div class="batiment-title">🏢 Babet</div>
+    <div class="salles" id="salles-babet"></div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div id="status-bar">
+  <span id="status-icon">💡</span>
+  <span id="status-msg">Commence par cliquer sur une formation.</span>
+</div>
+
+<script>
+// =====================
+// DONNÉES
+// =====================
+const FORMATIONS = [
+  "TSMEL 1","TSMEL 2","TSMEL 3",
+  "TLE Continue","TLE Alt","TSMEL Cont",
+  "TP Graphiste",
+  "AMUM S1","AMUM S2",
+  "MUM 1","MUM 2",
+  "CV","NTC"
+];
+
+const FORMATEURS = Array.from({length:10}, (_,i) => `Formateur ${i+1}`);
+
+const SALLES_DATA = {
+  cazabonna: [1,2,3,4,5],
+  babet: [6,7,8,9,10,11]
+};
+
+// =====================
+// ÉTAT
+// =====================
+let state = {
+  selectedFormation: null,  // nom de la formation sélectionnée
+  pendingFormateur: null,   // formateur attaché en attente
+  planning: {}              // { "salle-1": [{formation, formateur},...], ... }
+};
+
+// =====================
+// BUILD DOM
+// =====================
+function buildFormations() {
+  const panel = document.getElementById('formations-panel');
+  panel.innerHTML = '';
+  FORMATIONS.forEach(f => {
+    const el = document.createElement('div');
+    el.className = 'bloc bloc-formation';
+    el.id = `bloc-f-${slug(f)}`;
+    el.textContent = f;
+    el.dataset.formation = f;
+    el.setAttribute('draggable', 'true');
+    el.addEventListener('click', () => onClickFormation(f));
+    el.addEventListener('dragstart', e => onDragFormation(e, f));
+    el.addEventListener('dragend', () => el.classList.remove('dragging'));
+    panel.appendChild(el);
+  });
+}
+
+function buildFormateurs() {
+  const panel = document.getElementById('formateurs-panel');
+  panel.innerHTML = '';
+  FORMATEURS.forEach(fo => {
+    const el = document.createElement('div');
+    el.className = 'bloc bloc-formateur';
+    el.id = `bloc-fo-${slug(fo)}`;
+    el.textContent = fo;
+    el.dataset.formateur = fo;
+    el.setAttribute('draggable', 'true');
+    el.addEventListener('click', () => onClickFormateur(fo));
+    el.addEventListener('dragstart', e => onDragFormateur(e, fo));
+    el.addEventListener('dragend', () => el.classList.remove('dragging'));
+    panel.appendChild(el);
+  });
+}
+
+function buildSalles() {
+  Object.entries(SALLES_DATA).forEach(([bat, nums]) => {
+    const container = document.getElementById(`salles-${bat}`);
+    container.innerHTML = '';
+    nums.forEach(num => {
+      const salle = document.createElement('div');
+      salle.className = 'salle';
+      salle.id = `salle-${num}`;
+      salle.innerHTML = `<div class="salle-label">Salle ${num}</div>`;
+      salle.addEventListener('dragover', e => { e.preventDefault(); salle.classList.add('drag-over'); });
+      salle.addEventListener('dragleave', () => salle.classList.remove('drag-over'));
+      salle.addEventListener('drop', e => onDropSalle(e, salle, num));
+      salle.addEventListener('click', () => onClickSalle(salle, num));
+      container.appendChild(salle);
+    });
+  });
+}
+
+// =====================
+// INTERACTIONS : CLICK
+// =====================
+function onClickFormation(f) {
+  const el = document.getElementById(`bloc-f-${slug(f)}`);
+  if (el.classList.contains('disabled')) return;
+
+  // Désélectionner l'ancienne formation
+  clearFormationSelection();
+
+  state.selectedFormation = f;
+  state.pendingFormateur = null;
+  el.classList.add('selected');
+  el.classList.remove('ready');
+
+  setStep(2, `Formation <strong>${f}</strong> sélectionnée → clique sur un <strong>formateur</strong>`);
+  setStatus('👆', `"${f}" sélectionné. Maintenant clique sur un formateur.`);
+}
+
+function onClickFormateur(fo) {
+  if (!state.selectedFormation) {
+    setStatus('⚠️', 'Clique d\'abord sur une formation !');
+    setStep(1, 'Clique sur une <strong>formation</strong> pour la sélectionner');
+    return;
+  }
+  const foEl = document.getElementById(`bloc-fo-${slug(fo)}`);
+  if (foEl.classList.contains('used')) return;
+
+  state.pendingFormateur = fo;
+
+  // Marquer la formation comme "ready"
+  const fEl = document.getElementById(`bloc-f-${slug(state.selectedFormation)}`);
+  fEl.classList.remove('selected');
+  fEl.classList.add('ready');
+
+  setStep(3, `<strong>${state.selectedFormation}</strong> + <strong>${fo}</strong> → glisse ou clique sur une <strong>salle</strong>`);
+  setStatus('🎯', `Bloc prêt ! Glisse-le ou clique sur une salle pour poser "${state.selectedFormation}" + "${fo}".`);
+}
+
+function onClickSalle(salle, num) {
+  if (!state.selectedFormation || !state.pendingFormateur) return;
+  deposerDansSalle(salle, num, state.selectedFormation, state.pendingFormateur);
+}
+
+// =====================
+// INTERACTIONS : DRAG
+// =====================
+function onDragFormation(e, f) {
+  const el = document.getElementById(`bloc-f-${slug(f)}`);
+  if (el.classList.contains('disabled')) { e.preventDefault(); return; }
+
+  if (state.selectedFormation === f && state.pendingFormateur) {
+    // Bloc formation déjà attaché → on drag le duo
+    e.dataTransfer.setData('type', 'duo');
+    e.dataTransfer.setData('formation', f);
+    e.dataTransfer.setData('formateur', state.pendingFormateur);
+  } else {
+    e.dataTransfer.setData('type', 'formation');
+    e.dataTransfer.setData('formation', f);
+    // Auto-sélectionner
+    onClickFormation(f);
+  }
+  el.classList.add('dragging');
+}
+
+function onDragFormateur(e, fo) {
+  const el = document.getElementById(`bloc-fo-${slug(fo)}`);
+  if (el.classList.contains('used')) { e.preventDefault(); return; }
+  e.dataTransfer.setData('type', 'formateur');
+  e.dataTransfer.setData('formateur', fo);
+  el.classList.add('dragging');
+}
+
+function onDropSalle(e, salle, num) {
+  e.preventDefault();
+  salle.classList.remove('drag-over');
+  const type = e.dataTransfer.getData('type');
+  const formation = e.dataTransfer.getData('formation');
+  const formateur = e.dataTransfer.getData('formateur');
+
+  if (type === 'duo') {
+    deposerDansSalle(salle, num, formation, formateur);
+  } else if (type === 'formateur' && state.selectedFormation) {
+    deposerDansSalle(salle, num, state.selectedFormation, formateur);
+  } else if (type === 'formation') {
+    setStatus('⚠️', `Attache d'abord un formateur à "${formation}" !`);
+  } else {
+    setStatus('⚠️', 'Sélectionne une formation puis un formateur avant de poser.');
+  }
+}
+
+// =====================
+// DÉPOSER DANS SALLE
+// =====================
+function deposerDansSalle(salle, num, formation, formateur) {
+  const key = `salle-${num}`;
+
+  // Init planning salle
+  if (!state.planning[key]) state.planning[key] = [];
+  state.planning[key].push({ formation, formateur });
+
+  // Créer le bloc visuel
+  const bloc = document.createElement('div');
+  bloc.className = 'bloc-pose';
+  bloc.innerHTML = `
+    <span class="nom-formation">${formation}</span>
+    <span class="nom-formateur">👤 ${formateur}</span>
+    <button class="btn-del" title="Retirer" onclick="retirerBloc(this, '${key}', '${formation}', '${formateur}')">✕</button>
+  `;
+  salle.appendChild(bloc);
+  salle.classList.add('occupied');
+
+  // Désactiver la formation
+  const fEl = document.getElementById(`bloc-f-${slug(formation)}`);
+  if (fEl) { fEl.classList.add('disabled'); fEl.classList.remove('ready','selected'); }
+
+  // Marquer le formateur comme utilisé
+  const foEl = document.getElementById(`bloc-fo-${slug(formateur)}`);
+  if (foEl) foEl.classList.add('used');
+
+  // Reset état
+  state.selectedFormation = null;
+  state.pendingFormateur = null;
+
+  majCompteur();
+  sauvegarder();
+  setStep(1, 'Clique sur une <strong>formation</strong> pour la sélectionner');
+  setStatus('✅', `"${formation}" + ${formateur} posé en Salle ${num} !`);
+}
+
+// =====================
+// RETIRER UN BLOC
+// =====================
+function retirerBloc(btn, key, formation, formateur) {
+  const blocPose = btn.closest('.bloc-pose');
+  const salle = blocPose.closest('.salle');
+  blocPose.remove();
+
+  // Mettre à jour le planning
+  if (state.planning[key]) {
+    state.planning[key] = state.planning[key].filter(
+      b => !(b.formation === formation && b.formateur === formateur)
+    );
+  }
+
+  // Vérifier si la salle est encore occupée
+  if (salle.querySelectorAll('.bloc-pose').length === 0) {
+    salle.classList.remove('occupied');
+  }
+
+  // Réactiver la formation
+  const fEl = document.getElementById(`bloc-f-${slug(formation)}`);
+  if (fEl) fEl.classList.remove('disabled','ready','selected');
+
+  // Libérer le formateur
+  const foEl = document.getElementById(`bloc-fo-${slug(formateur)}`);
+  if (foEl) foEl.classList.remove('used');
+
+  majCompteur();
+  sauvegarder();
+  setStatus('🔄', `"${formation}" retiré de la salle et remis disponible.`);
+}
+
+// =====================
+// RÉINITIALISER
+// =====================
+function resetPlanning() {
+  if (!confirm('Réinitialiser tout le planning ?')) return;
+  state.planning = {};
+  state.selectedFormation = null;
+  state.pendingFormateur = null;
+  localStorage.removeItem('planning_cf');
+  buildAll();
+  setStep(1, 'Clique sur une <strong>formation</strong> pour la sélectionner');
+  setStatus('🔄', 'Planning réinitialisé.');
+}
+
+// =====================
+// SAUVEGARDE
+// =====================
+function sauvegarder() {
+  localStorage.setItem('planning_cf', JSON.stringify(state.planning));
+}
+
+function charger() {
+  const saved = localStorage.getItem('planning_cf');
+  if (!saved) return;
+  const planning = JSON.parse(saved);
+  Object.entries(planning).forEach(([key, blocs]) => {
+    const num = parseInt(key.replace('salle-',''));
+    const salle = document.getElementById(key);
+    if (!salle || !blocs.length) return;
+    blocs.forEach(({formation, formateur}) => {
+      const blocPose = document.createElement('div');
+      blocPose.className = 'bloc-pose';
+      blocPose.innerHTML = `
+        <span class="nom-formation">${formation}</span>
+        <span class="nom-formateur">👤 ${formateur}</span>
+        <button class="btn-del" title="Retirer" onclick="retirerBloc(this, '${key}', '${formation}', '${formateur}')">✕</button>
+      `;
+      salle.appendChild(blocPose);
+      salle.classList.add('occupied');
+      const fEl = document.getElementById(`bloc-f-${slug(formation)}`);
+      if (fEl) fEl.classList.add('disabled');
+      const foEl = document.getElementById(`bloc-fo-${slug(formateur)}`);
+      if (foEl) foEl.classList.add('used');
+    });
+  });
+  state.planning = planning;
+  majCompteur();
+}
+
+// =====================
+// HELPERS
+// =====================
+function clearFormationSelection() {
+  document.querySelectorAll('.bloc-formation.selected, .bloc-formation.ready').forEach(el => {
+    el.classList.remove('selected','ready');
+  });
+}
+
+function majCompteur() {
+  const total = document.querySelectorAll('.salle.occupied').length;
+  document.getElementById('nb-occ').textContent = total;
+}
+
+function setStep(n, desc) {
+  document.getElementById('step-num').textContent = `Étape ${n} / 3`;
+  document.getElementById('step-desc').innerHTML = desc;
+}
+
+function setStatus(icon, msg) {
+  document.getElementById('status-icon').textContent = icon;
+  document.getElementById('status-msg').textContent = msg;
+}
+
+function slug(str) {
+  return str.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'');
+}
+
+function buildAll() {
+  buildFormations();
+  buildFormateurs();
+  buildSalles();
+}
+
+// =====================
+// INIT
+// =====================
+buildAll();
+charger();
+</script>
+
+</body>
+</html>
